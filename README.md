@@ -1,134 +1,246 @@
-# llama.cpp
 
-![llama](https://raw.githubusercontent.com/ggml-org/llama.brand/refs/heads/master/cover/llama-cpp/cover-llama-cpp-dark.svg)
 
-<div align="center">
+# rk-llama.cpp
 
-<b>LLM inference in C/C++</b>
+Chạy các mô hình LLM trên **Rockchip RK3588 NPU** bằng RKNN Runtime.
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![Release](https://img.shields.io/github/v/release/ggml-org/llama.cpp?filter=v*&color=brightgreen)](https://github.com/ggml-org/llama.cpp/releases?q=tag:v0)
-[![Nightly](https://img.shields.io/github/v/release/ggml-org/llama.cpp?label=nightly&filter=b*&color=orange)](https://github.com/ggml-org/llama.cpp/releases?q=b)
-[![Server](https://img.shields.io/github/actions/workflow/status/ggml-org/llama.cpp/server.yml?label=Server)](https://github.com/ggml-org/llama.cpp/actions/workflows/server.yml)
-[![Docker](https://img.shields.io/github/actions/workflow/status/ggml-org/llama.cpp/docker.yml?label=Docker)](https://github.com/ggml-org/llama.cpp/actions/workflows/docker.yml)
-[![Winget](https://img.shields.io/github/actions/workflow/status/ggml-org/llama.cpp/winget.yml?label=Winget)](https://github.com/ggml-org/llama.cpp/actions/workflows/winget.yml)
+Đây là bản fork của [invisiofficial/rk-llama.cpp](https://github.com/invisiofficial/rk-llama.cpp), được phát triển để hỗ trợ chạy suy luận mô hình ngôn ngữ lớn (LLM) trên các thiết bị sử dụng SoC Rockchip RK3588, chẳng hạn như:
 
-[ggml](https://github.com/ggml-org/ggml) / [ops](https://github.com/ggml-org/llama.cpp/blob/master/docs/ops.md) / [maintainer PRs](https://github.com/ggml-org/llama.cpp/issues?q=is%3Apr%20is%3Aopen%20draft%3AFalse%20(author%3Argerganov%20OR%20author%3AKitaitiMakoto%20OR%20author%3Adanbev%20OR%20author%3Aaldehir%20OR%20author%3Amax-krasnyansky%20OR%20author%3ACISC%20OR%20author%3Aggerganov%20OR%20author%3Aam17an%20OR%20author%3Ajhen0409%20OR%20author%3Abartowski1182%20OR%20author%3Anikwen%20OR%20author%3Ahipudding%20OR%20author%3Aravi9%20OR%20author%3AServeurpersoCom%20OR%20author%3Apwilkin%20OR%20author%3Areeselevine%20OR%20author%3Angxson%20OR%20author%3Ajeffbolznv%20OR%20author%3Amarty1885%20OR%20author%3A0cc4m%20OR%20author%3ATitaniumtown%20OR%20author%3Aangt%20OR%20author%3AIMbackK%20OR%20author%3Aarthw%20OR%20author%3AJohannesGaessler%20OR%20author%3AORippler%20OR%20author%3Aruixiang63%20OR%20author%3Axctan%20OR%20author%3Aallozaur%20OR%20author%3Ayomaytk%20OR%20author%3Aaendk%20OR%20author%3Awine99%20OR%20author%3Agaugarg-nv%20OR%20author%3Ataronaeo%20OR%20author%3Aforforever73%20OR%20author%3Alhez%20OR%20author%3Anetrunnereve%20OR%20author%3Afairydreaming)%20sort%3Aupdated-desc) / [dev stats](https://github.com/ggml-org/llama.cpp-dev) / [lib llama API](https://github.com/ggml-org/llama.cpp/issues/9289) / [llama-server REST API](https://github.com/ggml-org/llama.cpp/issues/9291)
+- Orange Pi 5 / Orange Pi 5 Plus
+- Radxa ROCK 5
+- Các thiết bị khác sử dụng Rockchip RK3588 / RK3588S
 
-</div>
+## 1. Yêu cầu hệ thống
 
-## Quick start
+### Phần cứng
 
-A few options to get `llama.cpp` installed on your machine:
+- SoC Rockchip RK3588 hoặc RK3588S.
+- RAM đủ để chứa mô hình và các thành phần cần thiết.
+- Hệ điều hành Linux chạy trên thiết bị.
+
+### Hệ điều hành và kernel
+
+Khuyến nghị sử dụng Linux với Rockchip vendor kernel, ví dụ:
+
+- Armbian với kernel Rockchip 5.10.
+- Armbian với kernel Rockchip 6.1.
+
+Kiểm tra phiên bản driver NPU:
 
 ```bash
-# curl
-curl -LsSf https://llama.app/install.sh | sh
-
-# powershell
-irm https://llama.app/install.ps1 | iex
+cat /sys/kernel/debug/rknpu/version
 ```
 
-- Visit https://llama.app and follow the instructions
-- Run with Docker - see our [Docker documentation](docs/docker.md)
-- Download pre-built binaries from the [releases page](https://github.com/ggml-org/llama.cpp/releases)
-- Build from source by cloning this repository - check out [our build guide](docs/build.md)
+Driver NPU nên sử dụng phiên bản **v0.9.6 trở lên**.
 
-Once installed:
+Nếu không tìm thấy file trên, hãy kiểm tra xem debugfs đã được mount hay chưa và kernel có hỗ trợ Rockchip NPU driver hay không.
 
-```sh
-# Download and run a model directly from Hugging Face
-llama cli -hf ggml-org/Qwen3.5-0.8B-GGUF
+### Cài đặt các gói cần thiết
 
-# Launch OpenAI-compatible API server
-llama serve -hf ggml-org/Qwen3.5-0.8B-GGUF
+```bash
+sudo apt update
+sudo apt install -y git cmake build-essential libcurl4-openssl-dev
 ```
 
-<table align="center">
-    <tr>
-        <td align="center" width=50%>
-            <img width="1310" height="888" alt="VLM session with `llama cli`" src="https://github.com/user-attachments/assets/88726b48-1713-48aa-a525-95a02e78afc4" />
-            <i>VLM session with <b>llama cli</b></i>
-        </td>
-        <td align="center">
-            <img width="1392" height="958" alt="Built-in web UI against `llama serve` running Qwen 3.6" src="https://github.com/user-attachments/assets/b402f972-2e32-4def-8771-8d849f08cf2e" />
-            <i>Built-in web UI against <b>llama serve</b></i>
-        </td>
-    </tr>
-<table>
+## 2. Cài đặt RKNN Runtime
 
-## Description
+Cần cài đặt hai thư viện runtime của Rockchip:
 
-The main goal of `llama.cpp` is to enable LLM (and VLM) inference with minimal setup and state-of-the-art performance on
-a wide range of hardware - locally and in the cloud.
+- **RKLLM Runtime:** cung cấp khả năng chạy các mô hình ngôn ngữ lớn.
+- **RKNN Runtime:** cung cấp giao tiếp với Rockchip NPU.
 
-- Plain C/C++ implementation without any dependencies
-- Apple silicon is a first-class citizen - optimized via ARM NEON, Accelerate and Metal frameworks
-- AVX, AVX2, AVX512 and AMX support for x86 architectures
-- RVV, ZVFH, ZFH, ZICBOP and ZIHINTPAUSE support for RISC-V architectures
-- 1.5-bit, 2-bit, 3-bit, 4-bit, 5-bit, 6-bit, and 8-bit integer quantization for faster inference and reduced memory use
-- Custom CUDA kernels for running LLMs on NVIDIA GPUs (support for AMD GPUs via HIP and Moore Threads GPUs via MUSA)
-- Vulkan and SYCL backend support
-- CPU+GPU hybrid inference to partially accelerate models larger than the total VRAM capacity
+Clone các repository chính thức:
 
-The `llama.cpp` project is build on top of the [ggml](https://github.com/ggml-org/ggml) library.
+```bash
+git clone https://github.com/airockchip/rknn-llm.git
+git clone https://github.com/airockchip/rknn-toolkit2.git
+```
 
-## Supported backends
+### Cài đặt RKLLM Runtime
 
-| Backend | Target devices |
-| --- | --- |
-| [BLAS](docs/build.md#blas-build) | All |
-| [BLIS](docs/backend/BLIS.md) | All |
-| [CANN](docs/build.md#cann) | Ascend NPU |
-| [CUDA](docs/build.md#cuda) | Nvidia GPU |
-| [HIP](docs/build.md#hip) | AMD GPU |
-| [Hexagon](docs/backend/snapdragon/README.md) | Snapdragon |
-| [IBM zDNN](docs/backend/zDNN.md) | IBM Z & LinuxONE |
-| [MUSA](docs/build.md#musa) | Moore Threads GPU |
-| [Metal](docs/build.md#metal-build) | Apple Silicon |
-| [OpenCL](docs/backend/OPENCL.md) | Adreno GPU |
-| [OpenVINO [In Progress]](docs/backend/OPENVINO.md) | Intel CPUs, GPUs, and NPUs |
-| [RPC](https://github.com/ggml-org/llama.cpp/tree/master/tools/rpc) | All |
-| [SYCL](docs/backend/SYCL.md) | Intel GPU |
-| [VirtGPU](docs/backend/VirtGPU.md) | VirtGPU APIR |
-| [Vulkan](docs/build.md#vulkan) | GPU |
-| [WebGPU](docs/build.md#webgpu) | All |
-| [ZenDNN](docs/build.md#zendnn) | AMD CPU |
+Sao chép thư viện runtime:
 
-## Documentation
+```bash
+sudo cp rknn-llm/rkllm-runtime/Linux/librkllm_api/aarch64/librkllmrt.so /usr/lib/
+```
 
-#### Tools
+### Cài đặt RKNN Runtime
 
-- [cli](tools/cli/README.md)
-- [completion](tools/completion/README.md)
-- [server](tools/server/README.md)
-- [GBNF grammars](grammars/README.md)
+Sao chép thư viện runtime:
 
-#### Development
+```bash
+sudo cp rknn-toolkit2/rknpu2/runtime/Linux/librknn_api/aarch64/librknnrt.so /usr/lib/
+```
 
-- [How to build](docs/build.md)
-- [Running on Docker](docs/docker.md)
-- [Build on Android](docs/android.md)
-- [Multi-GPU usage](docs/multi-gpu.md)
-- [Performance troubleshooting](docs/development/token_generation_performance_tips.md)
-- [GGML tips & tricks](https://github.com/ggml-org/llama.cpp/wiki/GGML-Tips-&-Tricks)
-- [XCFramework](docs/xcframework.md)
-- [Completions](docs/completions.md)
-- [Models](docs/models.md)
-- [Release process](docs/release.md)
+Sao chép các header file:
 
-## Contributing
+```bash
+sudo cp rknn-toolkit2/rknpu2/runtime/Linux/librknn_api/include/*.h /usr/include/
+```
 
-- Contributors can open PRs
-- Collaborators will be invited based on contributions
-- Maintainers can push to branches in the `llama.cpp` repo and merge PRs into the `master` branch
-- Any help with managing issues, PRs and projects is very appreciated!
-- Read the [CONTRIBUTING.md](CONTRIBUTING.md) for more information
+Cập nhật dynamic linker cache:
 
-## Acknowledgements
+```bash
+sudo ldconfig
+```
 
-- [yhirose/cpp-httplib](https://github.com/yhirose/cpp-httplib) - Single-header HTTP server, used by `llama-server` - MIT license
-- [nothings/stb](https://github.com/nothings/stb) - Single-header image format decoder, used by multimodal subsystem - Public domain
-- [nlohmann/json](https://github.com/nlohmann/json) - Single-header JSON library, used by various tools/examples - MIT License
-- [mackron/miniaudio](https://github.com/mackron/miniaudio) - Single-header audio format decoder, used by multimodal subsystem - Public domain
-- [sheredom/subprocess.h](https://github.com/sheredom/subprocess.h) - Single-header process launching solution for C and C++ - Public domain
+> **Lưu ý:** Cấu trúc thư mục của các repository Rockchip có thể thay đổi theo phiên bản. Nếu không tìm thấy file, hãy kiểm tra lại vị trí `librkllmrt.so`, `librknnrt.so` và các header file trong repository đã clone.
+
+## 3. Clone repository
+
+Clone bản fork này và chuyển sang branch `rknpu2`:
+
+```bash
+git clone -b rknpu2 https://github.com/thanhtantran/rk-llama.cpp.git
+cd rk-llama.cpp
+```
+
+## 4. Build
+
+Tạo thư mục build và cấu hình CMake với hỗ trợ Rockchip NPU:
+
+```bash
+cmake -B build-npu -DGGML_RKNPU2=ON
+```
+
+Biên dịch:
+
+```bash
+cmake --build build-npu --config Release -j$(nproc)
+```
+
+Sau khi build thành công, chương trình `llama-cli` sẽ nằm tại:
+
+```text
+build-npu/bin/llama-cli
+```
+
+### Tùy chọn build
+
+Nếu muốn tối ưu thêm cho CPU của thiết bị đang build, có thể bật native CPU optimization:
+
+```bash
+cmake -B build-npu -DGGML_RKNPU2=ON -DGGML_NATIVE=ON
+cmake --build build-npu --config Release -j$(nproc)
+```
+
+> `GGML_NATIVE=ON` tối ưu cho CPU của máy đang build. Nếu cần chạy binary trên thiết bị khác, hãy cân nhắc khả năng tương thích CPU trước khi sử dụng tùy chọn này.
+
+## 5. Tối ưu hiệu năng
+
+### Tăng giới hạn file descriptor
+
+```bash
+ulimit -n 65536
+```
+
+### CPU affinity
+
+RK3588 có 8 nhân CPU, gồm 4 nhân Cortex-A76 hiệu năng cao và 4 nhân Cortex-A55 tiết kiệm điện.
+
+Có thể giới hạn chương trình chạy trên nhóm Cortex-A76:
+
+```bash
+taskset -c 4-7
+```
+
+Khi chạy `llama-cli`, có thể kết hợp trực tiếp:
+
+```bash
+taskset -c 4-7 ./build-npu/bin/llama-cli ...
+```
+
+### CPU, DDR và NPU frequency
+
+Để đạt hiệu năng tốt hơn, nên sử dụng performance governor cho CPU và các thành phần hỗ trợ điều chỉnh tần số như DDR/NPU.
+
+Việc thay đổi governor và tần số phụ thuộc vào kernel, device tree và cách phân phối driver của từng hệ điều hành. Kiểm tra các node tương ứng trước khi thay đổi.
+
+## 6. Chạy mô hình LLM
+
+Ví dụ chạy mô hình GGUF:
+
+```bash
+ulimit -n 65536
+
+taskset -c 4-7 ./build-npu/bin/llama-cli \
+    -m ./loyal-6gb/loyal-6gb.gguf \
+    -ngl 99 \
+    -t 4
+```
+
+Trong đó:
+
+| Tham số | Ý nghĩa |
+|---|---|
+| `-m` | Đường dẫn đến file mô hình GGUF |
+| `-ngl 99` | Yêu cầu offload tối đa số layer có thể |
+| `-t 4` | Sử dụng 4 CPU threads |
+| `taskset -c 4-7` | Giới hạn tiến trình trên các CPU core 4–7 |
+
+**Lưu ý:** `-ngl 99` không có nghĩa toàn bộ layer chắc chắn được chạy trên NPU. Số layer thực tế được offload phụ thuộc vào mô hình, định dạng quantization, bộ nhớ và khả năng hỗ trợ của backend.
+
+## 7. Định dạng quantization
+
+Theo hướng dẫn của dự án, các định dạng được hỗ trợ gồm:
+
+- F16
+- Q8_0
+- Q4_0
+
+Một số định dạng quantization khác, chẳng hạn Q4_K_M, có thể không được backend NPU hỗ trợ và có khả năng phải chạy bằng CPU.
+
+Do đó, cần kiểm tra khả năng tương thích của mô hình trước khi sử dụng.
+
+## 8. Troubleshooting
+
+### Không tìm thấy NPU driver
+
+Kiểm tra:
+
+```bash
+cat /sys/kernel/debug/rknpu/version
+```
+
+Nếu file không tồn tại, kiểm tra debugfs:
+
+```bash
+mount | grep debugfs
+```
+
+Nếu chưa mount:
+
+```bash
+sudo mount -t debugfs none /sys/kernel/debug
+```
+
+### Không tìm thấy thư viện runtime
+
+Kiểm tra linker:
+
+```bash
+ldconfig -p | grep -E 'rknnrt|rkllmrt'
+```
+
+Nếu thư viện chưa xuất hiện, kiểm tra lại vị trí file `.so`, sau đó chạy:
+
+```bash
+sudo ldconfig
+```
+
+### Kiểm tra binary sau khi build
+
+```bash
+ls -lh build-npu/bin/llama-cli
+```
+
+## License
+
+Please refer to the original project and the license files included in this repository.
+
+---
+
+**Project:** [thanhtantran/rk-llama.cpp](https://github.com/thanhtantran/rk-llama.cpp)
+
+**Original project:** [invisiofficial/rk-llama.cpp](https://github.com/invisiofficial/rk-llama.cpp)
+
