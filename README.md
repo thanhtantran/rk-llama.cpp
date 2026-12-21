@@ -160,11 +160,17 @@ Việc thay đổi governor và tần số phụ thuộc vào kernel, device tre
 
 Ví dụ chạy mô hình GGUF:
 
+Tải về mô hình (yêu càu HF CLI đã cài)
+
+```bash
+hf download RootMonsteR/Qwen3-14B-Abliterated-GGUF qwen3-14b-abliterated-Q4_K_M.gguf --local-dir ./qwen3-14b
+```
+
 ```bash
 ulimit -n 65536
 
 taskset -c 4-7 ./build-npu/bin/llama-cli \
-    -m ./loyal-6gb/loyal-6gb.gguf \
+    -m ./qwen3-14b/qwen3-14b-abliterated-Q4_K_M.gguf \
     -ngl 99 \
     -t 4
 ```
